@@ -4,8 +4,8 @@ from explore_phase1 import CHANNELS
 import numpy as np
 from explore_phase1 import load_labels
 
-W = 32
-STEP = 8
+W = 192
+STEP = 32
 
 def load_all() -> pd.DataFrame:
     lst = []
@@ -27,7 +27,8 @@ def segment_ids(df: pd.DataFrame) -> np.ndarray:
     return np.where(mask, -1, seg)
 
 def event_mask(index: pd.DatetimeIndex, labels: pd.DataFrame, categories: list) -> np.ndarray:
-
+    unknown = set(categories) - set(labels["Category"].unique())
+    assert not unknown, f"Unknown categories: {unknown}"
     mask = np.zeros(len(index), dtype=bool)
 
     filtered_labels = labels[labels["Category"].isin(categories)]
@@ -58,7 +59,7 @@ if __name__ == "__main__":
     df = regularize(load_all())
     seg = segment_ids(df)
     labels = load_labels(Path("../ESA-Mission1"))
-    all_ev = event_mask(df.index, labels, ["Anomaly", "Rare event", "Communication Gap"])
+    all_ev = event_mask(df.index, labels, ["Anomaly", "Rare Event", "Communication Gap"])
     anom = event_mask(df.index, labels, ["Anomaly"])
 
     valid = valid_starts(seg, W)
@@ -75,11 +76,15 @@ if __name__ == "__main__":
     val_idx = np.where((valid) & (years >= 2009) & (years <= 2010))[0]
 
     test_idx = np.where(valid & (years >= 2011))[0]
-    
+    print("time in any event:", all_ev.mean(), "| in anomalies:", anom.mean())
+    print("train:", len(train_idx), "val:", len(val_idx), "test:", len(test_idx))
+    print("train years:", years[train_idx].min(), "-", years[train_idx].max())
+    print("val years:  ", years[val_idx].min(), "-", years[val_idx].max())
+    print("test years: ", years[test_idx].min(), "-", years[test_idx].max())
     out = Path("data/processed")
     out.mkdir(parents=True, exist_ok=True)
     np.save(out / "X.npy", df.to_numpy(dtype="float32"))   
-    np.save(out / "anom.npy", all_ev & False | anom)    
+    np.save(out / "anom.npy", anom)
     np.save(out / "all_ev.npy", all_ev)
     np.save(out / "train_idx.npy", train_idx)
     np.save(out / "val_idx.npy", val_idx)
