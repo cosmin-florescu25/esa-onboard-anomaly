@@ -35,9 +35,10 @@ def evaluate(alarm, idx, W, anom, all_ev):
             detected += 1
             delays.append(np.argmax(hit) * MIN_PER_ROW)
 
-    # False alarm episodes: alarms outside ANY labelled event (rare events are ignored)
-    fa_starts, _ = runs(alarm & covered & ~all_ev)
-    n_fa = len(fa_starts)
+    # False alarm episodes: alarm runs in the evaluated period that touch NO labelled event.
+    # An alarm that starts inside an event and lasts beyond it is one detection, not a false alarm.
+    a_starts, a_ends = runs(alarm & covered)
+    n_fa = int(sum(not all_ev[s:e].any() for s, e in zip(a_starts, a_ends)))
     days = covered.sum() * MIN_PER_ROW / 60 / 24
 
     n_ev = len(starts)
