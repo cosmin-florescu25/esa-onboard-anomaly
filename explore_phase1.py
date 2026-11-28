@@ -1,15 +1,3 @@
-"""
-Faza 1 - Explorare ESA-ADB, Mission1, canalele 41-46 (subsystem_5).
-
-Rulare:
-    python explore_phase1.py --data ~/Desktop/Proiecte/ESA-Mission1
-
-Produce:
-    results/figures/overview.png      - cele 6 canale pe toata misiunea, cu anomaliile marcate
-    results/figures/zoom_event.png    - zoom pe un eveniment de tip "Anomaly"
-    results/stats.txt                 - statistici: esantionare, goluri, evenimente
-    data/cache/channel_XX.pkl         - canalele decomprimate (incarcare rapida la fazele urmatoare)
-"""
 import argparse
 import io
 import pickle
@@ -30,7 +18,6 @@ def _to_naive_utc(idx: pd.DatetimeIndex) -> pd.DatetimeIndex:
 
 
 def load_channel(data_dir: Path, name: str, cache_dir: Path) -> pd.Series:
-    """Incarca un canal din channels/<name>.zip ca pd.Series cu DatetimeIndex (UTC naiv)."""
     cache = cache_dir / f"{name}.pkl"
     if cache.exists():
         return pd.read_pickle(cache)
@@ -39,8 +26,6 @@ def load_channel(data_dir: Path, name: str, cache_dir: Path) -> pd.Series:
         member = z.namelist()[0]
         raw = z.read(member)
 
-    # Fisierele din dataset sunt pickle-uri pandas; fallback pe CSV daca nu.
-    # (pickle executa cod la incarcare: OK doar pentru date din sursa oficiala - Zenodo ESA)
     try:
         obj = pickle.loads(raw)
     except Exception:
@@ -58,7 +43,6 @@ def load_channel(data_dir: Path, name: str, cache_dir: Path) -> pd.Series:
 
 
 def load_labels(data_dir: Path) -> pd.DataFrame:
-    """labels.csv + anomaly_types.csv, filtrate pe canalele noastre."""
     labels = pd.read_csv(data_dir / "labels.csv")
     types = pd.read_csv(data_dir / "anomaly_types.csv")
     labels = labels[labels["Channel"].isin(CHANNELS)].copy()
