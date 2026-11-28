@@ -102,7 +102,7 @@ Seeds are fixed, so training should give the same numbers on CPU.
 
 ```
 explore_phase1.py   exploration, statistics, overview plots
-events_per_year.py  anomalies per year (used to pick the split)
+year_events.py      anomalies per year (used to pick the split)
 prepare.py          pre-processing and time-based split
 evaluate.py         event-wise evaluation
 baseline.py         per-channel limit check

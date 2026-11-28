@@ -1,3 +1,5 @@
+#Data exploration of ESA-ADB Mission1, channels 41-46: statistics, overview and zoom plots.
+
 import argparse
 import io
 import pickle
@@ -60,19 +62,19 @@ def describe(series: dict, labels: pd.DataFrame) -> str:
         med = dt.median()
         gaps = (dt > 5 * med).sum()
         lines.append(
-            f"{name}: {len(s):,} puncte | {s.index.min()} -> {s.index.max()} | "
-            f"esantionare mediana {med} | goluri (>5x mediana): {gaps} | "
+            f"{name}: {len(s):,} samples | {s.index.min()} -> {s.index.max()} | "
+            f"median sampling {med} | gaps (>5x median): {gaps} | "
             f"NaN: {s.isna().sum()} | min {s.min():.3g} max {s.max():.3g}"
         )
     lines.append("")
-    lines.append(f"Evenimente unice (ID) pe canalele 41-46: {labels['ID'].nunique()}")
-    lines.append("Pe categorie (ID unice):")
+    lines.append(f"Unique events (IDs) on channels 41-46: {labels['ID'].nunique()}")
+    lines.append("Per category (unique IDs):")
     lines.append(labels.drop_duplicates("ID")["Category"].value_counts().to_string())
     lines.append("")
-    lines.append("Randuri de etichete pe canal:")
+    lines.append("Label rows per channel:")
     lines.append(labels["Channel"].value_counts().sort_index().to_string())
     lines.append("")
-    lines.append("Durata evenimentelor:")
+    lines.append("Event duration:")
     lines.append(labels.drop_duplicates("ID")["Duration"].describe().to_string())
     for col in ("Dimensionality", "Locality", "Length"):
         if col in labels:
@@ -98,8 +100,8 @@ def plot_overview(series: dict, labels: pd.DataFrame, out: Path, rule: str = "1h
         ax.plot(r.index, r.values, lw=0.4, color="steelblue")
         shade_events(ax, labels, name)
         ax.set_ylabel(name, rotation=0, ha="right", fontsize=9)
-    axes[0].set_title(f"Mission1, canalele 41-46 (medie pe {rule}); "
-                      "rosu = Anomaly, portocaliu = Rare Event")
+    axes[0].set_title(f"Mission1, channels 41-46 ({rule} mean); "
+                      "red = Anomaly, orange = Rare Event")
     fig.tight_layout()
     fig.savefig(out, dpi=150)
     plt.close(fig)
@@ -108,7 +110,7 @@ def plot_overview(series: dict, labels: pd.DataFrame, out: Path, rule: str = "1h
 def plot_zoom(series: dict, labels: pd.DataFrame, out: Path, margin="2D"):
     anomalies = labels[labels["Category"] == "Anomaly"].sort_values("StartTime")
     if anomalies.empty:
-        print("Nicio anomalie de tip 'Anomaly' pe aceste canale - sar peste zoom.")
+        print("No 'Anomaly' events on these channels - skipping the zoom plot.")
         return
     ev = anomalies.iloc[len(anomalies) // 2]  # un eveniment de la mijlocul misiunii
     t0 = ev["StartTime"] - pd.Timedelta(margin)
@@ -120,8 +122,8 @@ def plot_zoom(series: dict, labels: pd.DataFrame, out: Path, margin="2D"):
         ax.plot(w.index, w.values, lw=0.7, color="steelblue")
         shade_events(ax, labels, name, t0, t1)
         ax.set_ylabel(name, rotation=0, ha="right", fontsize=9)
-    axes[0].set_title(f"Zoom pe {ev['ID']} ({ev['Category']}, {ev.get('Class', '')}), "
-                      f"durata {ev['Duration']}")
+    axes[0].set_title(f"Zoom on {ev['ID']} ({ev['Category']}, {ev.get('Class', '')}), "
+                      f"duration {ev['Duration']}")
     fig.tight_layout()
     fig.savefig(out, dpi=150)
     plt.close(fig)
@@ -129,7 +131,7 @@ def plot_zoom(series: dict, labels: pd.DataFrame, out: Path, margin="2D"):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--data", required=True, type=Path, help="folderul ESA-Mission1")
+    p.add_argument("--data", required=True, type=Path, help="path to the ESA-Mission1 folder")
     p.add_argument("--out", default=Path("results"), type=Path)
     p.add_argument("--cache", default=Path("data/cache"), type=Path)
     args = p.parse_args()
@@ -139,7 +141,7 @@ def main():
 
     series = {}
     for ch in CHANNELS:
-        print(f"Incarc {ch}...", flush=True)
+        print(f"Loading {ch}...", flush=True)
         series[ch] = load_channel(data_dir, ch, args.cache)
     labels = load_labels(data_dir)
 
@@ -149,7 +151,7 @@ def main():
 
     plot_overview(series, labels, fig_dir / "overview.png")
     plot_zoom(series, labels, fig_dir / "zoom_event.png")
-    print(f"\nGata. Figuri in {fig_dir}/, statistici in {args.out}/stats.txt")
+    print(f"\nDone. Figures in {fig_dir}/, statistics in {args.out}/stats.txt")
 
 
 if __name__ == "__main__":
